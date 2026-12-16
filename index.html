@@ -131,7 +131,7 @@
         margin: auto;
         padding: 38px;
         border: 1px solid rgba(215, 166, 110, .55);
-        background: linear-gradient(145deg, #191a1f, #0d0e11 75%);
+        background: transparent;
         color: #f5f2ee;
         box-shadow: 0 24px 90px rgba(0, 0, 0, .6);
       }
@@ -217,7 +217,7 @@
     <dialog class="entry-dialog" id="entry-dialog" aria-labelledby="entry-title" aria-describedby="entry-description">
       <div class="eyebrow">A Filmmaza original</div>
       <h2 id="entry-title">Open FilmMaza</h2>
-      <p id="entry-description">Open the screening to begin the original ambient score, “After the Last Light.” This experience plays audio, not video.</p>
+      <p id="entry-description">Open the screening to play the featured audio. This experience plays audio, not video.</p>
       <button class="button button-primary" id="open-button" type="button">Open</button>
       <p class="entry-error" id="entry-error" role="alert" hidden>Audio couldn't start. Please try again.</p>
     </dialog>
@@ -228,37 +228,18 @@
         const dialog = document.getElementById("entry-dialog");
         const openButton = document.getElementById("open-button");
         const errorMessage = document.getElementById("entry-error");
-        let context;
-        let master;
-
-        function createScore() {
-          context = new (window.AudioContext || window.webkitAudioContext)();
-          master = context.createGain();
-          master.gain.value = 0.0001;
-          master.connect(context.destination);
-
-          [55, 82.41, 110, 164.81].forEach((frequency, index) => {
-            const oscillator = context.createOscillator();
-            const voice = context.createGain();
-            const filter = context.createBiquadFilter();
-            oscillator.type = index === 1 ? "triangle" : "sine";
-            oscillator.frequency.value = frequency;
-            voice.gain.value = index === 0 ? 0.13 : 0.055;
-            filter.type = "lowpass";
-            filter.frequency.value = 420;
-            oscillator.connect(filter).connect(voice).connect(master);
-            oscillator.start();
-          });
-        }
+        const score = new Audio("./1765597954627-m013b.mp3");
 
         async function startScore() {
-          if (!context) createScore();
-          await context.resume();
-          master.gain.cancelScheduledValues(context.currentTime);
-          master.gain.setTargetAtTime(0.55, context.currentTime, 1.8);
+          await score.play();
           status.classList.add("is-playing");
           statusLabel.textContent = "Sound on";
         }
+
+        score.addEventListener("ended", () => {
+          status.classList.remove("is-playing");
+          statusLabel.textContent = "Sound off";
+        });
 
         openButton.addEventListener("click", async () => {
           try {
