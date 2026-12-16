@@ -229,6 +229,7 @@
         const openButton = document.getElementById("open-button");
         const errorMessage = document.getElementById("entry-error");
         const score = new Audio("./1765597954627-m013b.mp3");
+        score.loop = true;
 
         async function startScore() {
           await score.play();
