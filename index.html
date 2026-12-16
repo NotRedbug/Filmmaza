@@ -107,7 +107,6 @@
       .rating { padding: 4px 6px; border: 1px solid rgba(255,255,255,.35); font-size: 10px; }
       .separator { color: #847f79; }
       .description { max-width: 430px; color: #c1bfbe; font-size: 14px; line-height: 1.8; }
-      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 13px; margin-top: 30px; }
       .button {
         display: inline-flex;
         min-height: 52px;
@@ -126,11 +125,21 @@
       .button:hover { transform: translateY(-2px); }
       .button-primary { background: #f1eee9; color: #111214; }
       .button-primary:hover { background: white; }
-      .button:disabled { cursor: default; opacity: 1; }
-      .button[hidden], .sound-hint[hidden] { display: none; }
-      .play-icon { width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid currentColor; }
-      .play-icon[hidden] { display: none; }
-      .sound-hint { min-height: 18px; margin-top: 15px; color: #c4bcb5; font-size: 11px; }
+      .entry-error[hidden] { display: none; }
+      .entry-dialog {
+        width: min(440px, calc(100% - 32px));
+        margin: auto;
+        padding: 38px;
+        border: 1px solid rgba(215, 166, 110, .55);
+        background: linear-gradient(145deg, #191a1f, #0d0e11 75%);
+        color: #f5f2ee;
+        box-shadow: 0 24px 90px rgba(0, 0, 0, .6);
+      }
+      .entry-dialog::backdrop { background: rgba(4, 5, 7, .82); backdrop-filter: blur(7px); }
+      .entry-dialog h2 { margin: 15px 0 12px; font: 400 36px/1.05 Georgia, "Times New Roman", serif; }
+      .entry-dialog p { margin: 0 0 22px; color: #c4bcb5; font-size: 13px; line-height: 1.7; }
+      .entry-dialog .entry-error { margin: 14px 0 0; color: #f0b5a5; }
+      @media (max-width: 500px) { .entry-dialog { padding: 30px 25px; } }
       .filmstrip { position: absolute; z-index: 1; right: 7.2%; bottom: 64px; display: flex; align-items: center; gap: 18px; color: #ded9d3; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
       .filmstrip-line { width: 62px; height: 1px; background: rgba(255,255,255,.54); }
       .filmstrip-count { color: var(--accent); }
@@ -196,13 +205,6 @@
             <span class="rating">16+</span><span>2025</span><span class="separator">•</span><span>Atmospheric drama</span><span class="separator">•</span><span>1h 48m</span>
           </div>
           <p class="description">At the edge of a sleeping city, one final broadcast travels through the dark. Listen closely. The story is already beginning.</p>
-          <div class="actions">
-            <button class="button button-primary" id="sound-button" type="button" hidden>
-              <span class="play-icon" aria-hidden="true"></span>
-              <span id="button-label">Enter the screening</span>
-            </button>
-          </div>
-          <p class="sound-hint" id="sound-hint" aria-live="polite" hidden></p>
         </div>
 
         <div class="filmstrip" aria-hidden="true"><span class="filmstrip-count">01</span><span class="filmstrip-line"></span><span>Featured film</span></div>
@@ -212,17 +214,22 @@
         <span class="bottom-note">An experience best heard after dark</span>
       </footer>
     </main>
+    <dialog class="entry-dialog" id="entry-dialog" aria-labelledby="entry-title" aria-describedby="entry-description">
+      <div class="eyebrow">A Filmmaza original</div>
+      <h2 id="entry-title">After the Last Light</h2>
+      <p id="entry-description">Open the screening to begin the original ambient score, “After the Last Light.” This experience plays audio, not video.</p>
+      <button class="button button-primary" id="open-button" type="button">Open</button>
+      <p class="entry-error" id="entry-error" role="alert" hidden>Audio couldn't start. Please try again.</p>
+    </dialog>
     <script>
       (() => {
         const status = document.getElementById("sound-status");
         const statusLabel = document.getElementById("status-label");
-        const button = document.getElementById("sound-button");
-        const buttonLabel = document.getElementById("button-label");
-        const playIcon = button.querySelector(".play-icon");
-        const hint = document.getElementById("sound-hint");
+        const dialog = document.getElementById("entry-dialog");
+        const openButton = document.getElementById("open-button");
+        const errorMessage = document.getElementById("entry-error");
         let context;
         let master;
-        let playing = false;
 
         function createScore() {
           context = new (window.AudioContext || window.webkitAudioContext)();
@@ -249,41 +256,20 @@
           await context.resume();
           master.gain.cancelScheduledValues(context.currentTime);
           master.gain.setTargetAtTime(0.55, context.currentTime, 1.8);
-          playing = true;
           status.classList.add("is-playing");
           statusLabel.textContent = "Sound on";
-          buttonLabel.textContent = "Soundtrack playing";
-          playIcon.hidden = true;
-          button.disabled = true;
-          button.hidden = true;
-          hint.hidden = false;
-          hint.textContent = "Now playing: After the Last Light — original ambient score.";
         }
 
-        function showAutoplayFallback() {
-          if (playing) return;
-          button.hidden = false;
-          hint.hidden = false;
-          hint.textContent = "Autoplay is blocked. Entering the screening starts its fixed-level ambient soundtrack.";
-        }
-
-        async function handleStart() {
+        openButton.addEventListener("click", async () => {
           try {
             await startScore();
+            dialog.close();
           } catch {
-            hint.textContent = "Your browser couldn't start audio. Try entering the screening again.";
+            errorMessage.hidden = false;
           }
-        }
+        });
 
-        button.addEventListener("click", handleStart);
-
-        // Reveal a user-gesture fallback when autoplay leaves the audio context suspended.
-        window.addEventListener("load", () => {
-          startScore().catch(showAutoplayFallback);
-          window.setTimeout(() => {
-            if (context && context.state !== "running") showAutoplayFallback();
-          }, 800);
-        }, { once: true });
+        window.addEventListener("load", () => dialog.showModal(), { once: true });
       })();
     </script>
   </body>
